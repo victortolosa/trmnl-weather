@@ -1,0 +1,350 @@
+{% comment %}
+  TRMNL Weather Dashboard — Full Screen Markup (800×480 e-ink)
+  Paste the entire contents of this file into: Plugin → Edit Markup → (only tab or "Full Screen" tab)
+  No shared snippet needed — all 8 weather icons are defined once as SVG <symbol> elements
+  at the top, then referenced cheaply with <use href="#id"> everywhere else.
+
+  Polling URL (set in plugin settings):
+  https://api.open-meteo.com/v1/forecast?latitude=##{{lat}}&longitude=##{{lon}}&timezone=auto&temperature_unit=fahrenheit&wind_speed_unit=mph&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=7
+{% endcomment %}
+
+<!-- ═══════════════════════════════════════════════
+     SVG ICON LIBRARY  (hidden, referenced via <use>)
+     8 symbols cover all WMO weather codes 0–99
+     ═══════════════════════════════════════════════ -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+
+  <!-- wx-sun: WMO 0 — clear sky -->
+  <symbol id="wx-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <circle cx="12" cy="12" r="4"/>
+    <line x1="12" y1="2"    x2="12" y2="5"/>
+    <line x1="12" y1="19"   x2="12" y2="22"/>
+    <line x1="2"  y1="12"   x2="5"  y2="12"/>
+    <line x1="19" y1="12"   x2="22" y2="12"/>
+    <line x1="4.22"  y1="4.22"  x2="6.34"  y2="6.34"/>
+    <line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/>
+    <line x1="19.78" y1="4.22"  x2="17.66" y2="6.34"/>
+    <line x1="6.34"  y1="17.66" x2="4.22"  y2="19.78"/>
+  </symbol>
+
+  <!-- wx-partly: WMO 1 — mainly clear (sun + small cloud) -->
+  <symbol id="wx-partly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="8" cy="9" r="3.5"/>
+    <line x1="8"   y1="3.5" x2="8"   y2="5"/>
+    <line x1="3.5" y1="5.5" x2="4.6" y2="6.6"/>
+    <line x1="2"   y1="9"   x2="3.5" y2="9"/>
+    <path d="M17 14h-1.1A5.5 5.5 0 1 0 9 20h8a3.5 3.5 0 0 0 0-7z"/>
+  </symbol>
+
+  <!-- wx-cloud: WMO 2–3 — partly/fully cloudy -->
+  <symbol id="wx-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+  </symbol>
+
+  <!-- wx-fog: WMO 45, 48 — fog / rime fog -->
+  <symbol id="wx-fog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <line x1="3"  y1="6"  x2="21" y2="6"/>
+    <line x1="3"  y1="10" x2="21" y2="10"/>
+    <line x1="5"  y1="14" x2="19" y2="14"/>
+    <line x1="7"  y1="18" x2="17" y2="18"/>
+  </symbol>
+
+  <!-- wx-drizzle: WMO 51–57 — drizzle (angled light drops) -->
+  <symbol id="wx-drizzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/>
+    <line x1="8"  y1="19" x2="7"  y2="22"/>
+    <line x1="12" y1="18" x2="11" y2="21"/>
+    <line x1="16" y1="19" x2="15" y2="22"/>
+  </symbol>
+
+  <!-- wx-rain: WMO 61–67, 80–82 — rain / showers (straight drops) -->
+  <symbol id="wx-rain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/>
+    <line x1="8"  y1="19" x2="8"  y2="22"/>
+    <line x1="12" y1="17" x2="12" y2="20"/>
+    <line x1="16" y1="19" x2="16" y2="22"/>
+  </symbol>
+
+  <!-- wx-snow: WMO 71–77, 85–86 — snow (cloud + crosshair flakes) -->
+  <symbol id="wx-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/>
+    <line x1="8"  y1="19" x2="8"  y2="21"/> <line x1="7"  y1="20" x2="9"  y2="20"/>
+    <line x1="12" y1="18" x2="12" y2="20"/> <line x1="11" y1="19" x2="13" y2="19"/>
+    <line x1="16" y1="19" x2="16" y2="21"/> <line x1="15" y1="20" x2="17" y2="20"/>
+  </symbol>
+
+  <!-- wx-storm: WMO 95–99 — thunderstorm (cloud + lightning bolt) -->
+  <symbol id="wx-storm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 16.9A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+    <polyline points="13 11 9 17 15 17 11 23"/>
+  </symbol>
+
+  <!-- wx-sunrise — Lucide sunrise icon -->
+  <symbol id="wx-sunrise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2v8"/>
+    <path d="m4.93 10.93 1.41 1.41"/>
+    <path d="M2 18h2"/>
+    <path d="M20 18h2"/>
+    <path d="m19.07 10.93-1.41 1.41"/>
+    <path d="M22 22H2"/>
+    <path d="m8 6 4-4 4 4"/>
+    <path d="M16 18a4 4 0 0 0-8 0"/>
+  </symbol>
+
+  <!-- wx-sunset — Lucide sunset icon -->
+  <symbol id="wx-sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 10V2"/>
+    <path d="m4.93 10.93 1.41 1.41"/>
+    <path d="M2 18h2"/>
+    <path d="M20 18h2"/>
+    <path d="m19.07 10.93-1.41 1.41"/>
+    <path d="M22 22H2"/>
+    <path d="m16 6-4 4-4-4"/>
+    <path d="M16 18a4 4 0 0 0-8 0"/>
+  </symbol>
+
+</svg>
+
+<!-- ═══════════════════════════════════════════════
+     STYLES
+     ═══════════════════════════════════════════════ -->
+<style>
+  /* Layout shell */
+  .wx { display:flex; flex-direction:column; height:100%; overflow:hidden; font-family: 'Inter', sans-serif; }
+
+  /* ── Current conditions ── */
+  .wx-current {
+    display:flex; align-items:center;
+    padding:14px 18px; gap:12px;
+    border-bottom:2px solid #000; flex-shrink:0;
+  }
+  .wx-icon-lg { flex-shrink:0; }
+  .wx-icon-lg svg { width:72px; height:72px; }
+
+  .wx-left { flex-shrink:0; min-width:0; }
+  .wx-temp { font-size:64px; font-weight:800; line-height:1; letter-spacing:-2px; }
+  .wx-city { font-size:24px; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wx-cond { font-size:18px; margin-top:3px; }
+
+  .wx-right {
+    flex:1; display:flex; flex-direction:column; justify-content:center;
+    gap:14px; padding-left:28px; margin-left:8px; border-left:2px solid #888;
+  }
+  .wx-meta { display:flex; gap:26px; align-items:flex-start; }
+  .wx-m        { display:flex; flex-direction:column; gap:2px; }
+  .wx-m-row    { flex-direction:row; align-items:center; gap:8px; }
+  .wx-ml       { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+  .wx-ml-icon svg { width:28px; height:28px; display:block; }
+  .wx-mv      { font-size:20px; font-weight:600; white-space:nowrap; }
+  .wx-mv-sm   { font-size:16px; font-weight:600; white-space:nowrap; }
+  .wx-unit    { font-size:14px; font-weight:500; }
+
+  /* ── Section wrappers + titles ── */
+  .wx-sec       { display:flex; flex-direction:column; flex-shrink:0; border-bottom:2px solid #000; }
+  .wx-sec-daily { flex:1; border-bottom:none; }
+  .wx-sec-hdr   {
+    font-size:13px; font-weight:700; text-transform:uppercase;
+    letter-spacing:1px; padding:5px 10px 4px; border-bottom:2px solid #888;
+  }
+
+  /* ── Hourly strip ── */
+  .wx-hourly { display:flex; padding:8px 6px; min-height:100px; }
+  .wx-hour {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    gap:4px; padding:4px 2px; border-left:1px solid #888;
+  }
+  .wx-hour:first-child { border-left:none; }
+  .wx-hour .ht  { font-size:16px; font-weight:700; }
+  .wx-hour svg  { width:28px; height:28px; }
+  .wx-hour .hv  { font-size:17px; font-weight:700; }
+  .wx-hour .hr  { font-size:14px; color:#444; }
+
+  /* ── 7-day strip ── */
+  .wx-daily { display:flex; flex:1; padding:0 6px; }
+  .wx-day {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:5px; border-left:1px solid #888; padding:10px 2px 6px;
+  }
+  .wx-day:first-child { border-left:none; }
+  .wx-day .dn      { font-size:16px; font-weight:800; }
+  .wx-day svg      { width:32px; height:32px; }
+  .wx-day .d-temps { font-size:15px; white-space:nowrap; }
+  .wx-day .dh      { font-weight:700; }
+  .wx-day .dl      { font-weight:400; color:#444; }
+  .wx-day .dr      { font-size:13px; }
+</style>
+
+<!-- ═══════════════════════════════════════════════
+     TITLE BAR
+     ═══════════════════════════════════════════════ -->
+<div class="title_bar">
+  <img class="image" src="https://usetrmnl.com/images/plugins/trmnl--render.svg" />
+  <span class="title">Weather</span>
+  <span class="instance">{{ city_name }}</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     LAYOUT
+     ═══════════════════════════════════════════════ -->
+<div class="wx">
+
+  <!-- ── Section 1 + 2: Current weather + sunrise/sunset ── -->
+  <div class="wx-current">
+
+    <!-- Icon sits to the left of the big temperature -->
+    {% case current.weather_code %}
+      {% when 0 %}{% assign icon_id = "wx-sun" %}
+      {% when 1 %}{% assign icon_id = "wx-partly" %}
+      {% when 2, 3 %}{% assign icon_id = "wx-cloud" %}
+      {% when 45, 48 %}{% assign icon_id = "wx-fog" %}
+      {% when 51, 53, 55, 56, 57 %}{% assign icon_id = "wx-drizzle" %}
+      {% when 61, 63, 65, 66, 67, 80, 81, 82 %}{% assign icon_id = "wx-rain" %}
+      {% when 71, 73, 75, 77, 85, 86 %}{% assign icon_id = "wx-snow" %}
+      {% when 95, 96, 99 %}{% assign icon_id = "wx-storm" %}
+      {% else %}{% assign icon_id = "wx-cloud" %}
+    {% endcase %}
+    <div class="wx-icon-lg">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#{{ icon_id }}"/>
+      </svg>
+    </div>
+
+    <!-- Temp + city + condition -->
+    <div class="wx-left">
+      <div class="wx-temp">{{ current.temperature_2m | round }}°</div>
+      <div class="wx-city">{{ city_name }}</div>
+      <div class="wx-cond">
+        {% case current.weather_code %}
+          {% when 0 %}Clear sky
+          {% when 1 %}Mainly clear
+          {% when 2 %}Partly cloudy
+          {% when 3 %}Overcast
+          {% when 45, 48 %}Fog
+          {% when 51, 53, 55 %}Light drizzle
+          {% when 56, 57 %}Freezing drizzle
+          {% when 61, 63, 65 %}Rain
+          {% when 66, 67 %}Freezing rain
+          {% when 71, 73, 75 %}Snow
+          {% when 77 %}Snow grains
+          {% when 80, 81, 82 %}Rain showers
+          {% when 85, 86 %}Snow showers
+          {% when 95 %}Thunderstorm
+          {% when 96, 99 %}Thunderstorm w/ hail
+          {% else %}—
+        {% endcase %}
+      </div>
+    </div>
+
+    <!-- Meta + sunrise/sunset fills the remaining right space -->
+    <div class="wx-right">
+      <div class="wx-meta">
+        <div class="wx-m"><span class="wx-ml">Feels like</span><span class="wx-mv">{{ current.apparent_temperature | round }}°</span></div>
+        <div class="wx-m"><span class="wx-ml">Humidity</span><span class="wx-mv">{{ current.relative_humidity_2m }}%</span></div>
+        <div class="wx-m"><span class="wx-ml">Wind</span><span class="wx-mv">{{ current.wind_speed_10m | round }}<span class="wx-unit"> mph</span></span></div>
+        <div class="wx-m wx-m-row">
+          <span class="wx-ml-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <use href="#wx-sunrise"/>
+            </svg>
+          </span>
+          <span class="wx-mv-sm">{{ daily.sunrise[0] | date: "%-l:%M %p" }}</span>
+        </div>
+        <div class="wx-m wx-m-row">
+          <span class="wx-ml-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <use href="#wx-sunset"/>
+            </svg>
+          </span>
+          <span class="wx-mv-sm">{{ daily.sunset[0] | date: "%-l:%M %p" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 3: Hourly forecast ── -->
+  <div class="wx-sec">
+    <div class="wx-sec-hdr">Hourly Forecast</div>
+    <div class="wx-hourly" id="wx-hourly">
+    {% for i in (0..31) %}
+    <div class="wx-hour" data-iso="{{ hourly.time[i] }}">
+      <span class="ht">{{ hourly.time[i] | date: "%-l%P" }}</span>
+      {% case hourly.weather_code[i] %}
+        {% when 0 %}{% assign icon_id = "wx-sun" %}
+        {% when 1 %}{% assign icon_id = "wx-partly" %}
+        {% when 2, 3 %}{% assign icon_id = "wx-cloud" %}
+        {% when 45, 48 %}{% assign icon_id = "wx-fog" %}
+        {% when 51, 53, 55, 56, 57 %}{% assign icon_id = "wx-drizzle" %}
+        {% when 61, 63, 65, 66, 67, 80, 81, 82 %}{% assign icon_id = "wx-rain" %}
+        {% when 71, 73, 75, 77, 85, 86 %}{% assign icon_id = "wx-snow" %}
+        {% when 95, 96, 99 %}{% assign icon_id = "wx-storm" %}
+        {% else %}{% assign icon_id = "wx-cloud" %}
+      {% endcase %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#{{ icon_id }}"/>
+      </svg>
+      <span class="hv">{{ hourly.temperature_2m[i] | round }}°</span>
+      {% if hourly.weather_code[i] >= 51 %}
+        <span class="hr">{{ hourly.precipitation_probability[i] }}%</span>
+      {% else %}
+        <span class="hr" style="visibility:hidden">0%</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── Section 4: 7-day forecast ── -->
+  <div class="wx-sec wx-sec-daily">
+    <div class="wx-sec-hdr">7-Day Forecast</div>
+    <div class="wx-daily">
+    {% for i in (0..6) %}
+    <div class="wx-day">
+      <span class="dn">{% if i == 0 %}Today{% else %}{{ daily.time[i] | date: "%a" }}{% endif %}</span>
+      {% case daily.weather_code[i] %}
+        {% when 0 %}{% assign icon_id = "wx-sun" %}
+        {% when 1 %}{% assign icon_id = "wx-partly" %}
+        {% when 2, 3 %}{% assign icon_id = "wx-cloud" %}
+        {% when 45, 48 %}{% assign icon_id = "wx-fog" %}
+        {% when 51, 53, 55, 56, 57 %}{% assign icon_id = "wx-drizzle" %}
+        {% when 61, 63, 65, 66, 67, 80, 81, 82 %}{% assign icon_id = "wx-rain" %}
+        {% when 71, 73, 75, 77, 85, 86 %}{% assign icon_id = "wx-snow" %}
+        {% when 95, 96, 99 %}{% assign icon_id = "wx-storm" %}
+        {% else %}{% assign icon_id = "wx-cloud" %}
+      {% endcase %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#{{ icon_id }}"/>
+      </svg>
+      <span class="d-temps"><span class="dh">{{ daily.temperature_2m_max[i] | round }}°</span> / <span class="dl">{{ daily.temperature_2m_min[i] | round }}°</span></span>
+      {% if daily.weather_code[i] >= 51 %}
+        <span class="dr">{{ daily.precipitation_probability_max[i] }}%</span>
+      {% else %}
+        <span class="dr" style="visibility:hidden">0%</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     HOURLY SLICE: show only the next 8 hours from now.
+     Uses current.time from the API response — already in local time
+     because the URL uses timezone=auto, so no UTC offset math needed.
+     ═══════════════════════════════════════════════ -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // "{{ current.time }}" is local time from the API, e.g. "2026-04-01T15:00"
+  var curISO = "{{ current.time }}".slice(0, 13); // → "2026-04-01T15"
+
+  var shown = 0;
+  document.querySelectorAll('#wx-hourly .wx-hour').forEach(function (cell) {
+    var iso = (cell.getAttribute('data-iso') || '').slice(0, 13);
+    if (iso < curISO || shown >= 8) {
+      cell.style.display = 'none';
+    } else {
+      shown++;
+    }
+  });
+});
+</script>

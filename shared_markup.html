@@ -1,0 +1,87 @@
+{% comment %}
+  Weather icon snippet — paste into the TRMNL plugin's "Shared" markup tab.
+  Usage: {% render 'shared', code: some_weather_code_variable %}
+  The `code` variable must be set by the caller before rendering.
+  Icons are inline SVG (24×24 viewBox) for reliable e-ink rendering.
+{% endcomment %}
+
+{% case code %}
+  {% when 0 %}
+    {% comment %}Clear sky{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4"/>
+      <line x1="12" y1="2"     x2="12" y2="5"/>
+      <line x1="12" y1="19"    x2="12" y2="22"/>
+      <line x1="2"  y1="12"    x2="5"  y2="12"/>
+      <line x1="19" y1="12"    x2="22" y2="12"/>
+      <line x1="4.22" y1="4.22"   x2="6.34" y2="6.34"/>
+      <line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/>
+      <line x1="19.78" y1="4.22"  x2="17.66" y2="6.34"/>
+      <line x1="6.34" y1="17.66"  x2="4.22" y2="19.78"/>
+    </svg>
+
+  {% when 1 %}
+    {% comment %}Mainly clear{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="9" cy="10" r="3"/>
+      <line x1="9" y1="4" x2="9" y2="6"/>
+      <line x1="4.4" y1="5.4" x2="5.8" y2="6.8"/>
+      <line x1="3" y1="10" x2="5" y2="10"/>
+      <path d="M17 14h-1.1A5 5 0 1 0 10 20h7a3.5 3.5 0 0 0 0-7z"/>
+    </svg>
+
+  {% when 2, 3 %}
+    {% comment %}Partly cloudy / Overcast{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+    </svg>
+
+  {% when 45, 48 %}
+    {% comment %}Fog{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="3"  y1="6"  x2="21" y2="6"/>
+      <line x1="3"  y1="10" x2="21" y2="10"/>
+      <line x1="5"  y1="14" x2="19" y2="14"/>
+      <line x1="7"  y1="18" x2="17" y2="18"/>
+    </svg>
+
+  {% when 51, 53, 55, 56, 57 %}
+    {% comment %}Drizzle{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/>
+      <line x1="8"  y1="19" x2="7"  y2="22"/>
+      <line x1="12" y1="18" x2="11" y2="21"/>
+      <line x1="16" y1="19" x2="15" y2="22"/>
+    </svg>
+
+  {% when 61, 63, 65, 66, 67, 80, 81, 82 %}
+    {% comment %}Rain / Showers{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/>
+      <line x1="8"  y1="19" x2="8"  y2="22"/>
+      <line x1="12" y1="17" x2="12" y2="20"/>
+      <line x1="16" y1="19" x2="16" y2="22"/>
+    </svg>
+
+  {% when 71, 73, 75, 77, 85, 86 %}
+    {% comment %}Snow{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/>
+      <line x1="8"  y1="19" x2="8"  y2="21"/> <line x1="7" y1="20" x2="9" y2="20"/>
+      <line x1="12" y1="18" x2="12" y2="20"/> <line x1="11" y1="19" x2="13" y2="19"/>
+      <line x1="16" y1="19" x2="16" y2="21"/> <line x1="15" y1="20" x2="17" y2="20"/>
+    </svg>
+
+  {% when 95, 96, 99 %}
+    {% comment %}Thunderstorm{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 16.9A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+      <polyline points="13 11 9 17 15 17 11 23"/>
+    </svg>
+
+  {% else %}
+    {% comment %}Unknown / default: cloud{% endcomment %}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+    </svg>
+{% endcase %}

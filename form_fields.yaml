@@ -1,0 +1,15 @@
+- keyname: lat
+  field_type: text
+  name: Latitude
+  description: Decimal latitude of your location
+  default: "37.5630"
+- keyname: lon
+  field_type: text
+  name: Longitude
+  description: Decimal longitude of your location
+  default: "-122.3255"
+- keyname: city_name
+  field_type: text
+  name: City Name
+  description: Display name shown in the plugin title
+  default: "San Mateo, CA"
